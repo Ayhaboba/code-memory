@@ -1,0 +1,236 @@
+{
+  "input_summary": {
+    "language": "Python",
+    "problem_statement_present": false,
+    "assumptions": [
+      "По именам функции и переменных предполагается задача Two Sum: найти индексы двух различных элементов nums, сумма которых равна target.",
+      "nums — список целых чисел, target — целое число; решение может отсутствовать.",
+      "Импорт List в исходном фрагменте не показан; для атомарных фрагментов он не требуется."
+    ]
+  },
+  "atomic_ideas": [
+    {
+      "name": "Построение хеш-таблицы значение→последний индекс",
+      "one_sentence_mechanism": "Этот фрагмент строит словарь значение→последний индекс, чтобы за O(1) находить позицию дополнения.",
+      "invariant": "num_map = {}; для каждого i от 0 до len(nums)-1: num_map[nums[i]] = i; вернуть num_map.",
+      "canonical_code": "def build_index_map(nums):\n    num_map = {}\n    for i in range(len(nums)):\n        num_map[nums[i]] = i\n    return num_map",
+      "slots": [
+        {
+          "name": "nums",
+          "description": "Входной список значений, по которым строится индекс.",
+          "example": "[2, 7, 11, 15]"
+        },
+        {
+          "name": "overwrite_policy",
+          "description": "При повторяющемся значении сохраняется последний индекс, потому что присваивание перезаписывает предыдущее.",
+          "example": "для [3, 3] получается {3: 1}"
+        }
+      ],
+      "contract": {
+        "inputs": "nums — итерируемый список значений.",
+        "outputs": "dict, отображающий значение в его последний индекс во входном списке.",
+        "preconditions": [
+          "nums поддерживает len() и индексацию.",
+          "Значения nums хешируемы."
+        ],
+        "postconditions": [
+          "Для каждого уникального значения ключ присутствует в словаре.",
+          "Для каждого ключа хранится последний индекс этого значения в nums."
+        ],
+        "side_effects": [],
+        "imports": [],
+        "environment": "Python 3"
+      },
+      "usefulness": {
+        "type": "complexity",
+        "baseline": "Линейный поиск complement по nums для каждого i даёт O(n) на проверку.",
+        "why": "Предварительная индексация сводит проверку наличия complement к O(1) в среднем и является необходимым блоком для O(n)-решения."
+      },
+      "boundary": {
+        "included": [
+          "Инициализация пустого словаря.",
+          "Проход по всем индексам nums.",
+          "Присваивание num_map[nums[i]] = i.",
+          "Возврат словаря."
+        ],
+        "excluded": [
+          "Вычисление complement.",
+          "Проверка существования complement.",
+          "Проверка различных индексов.",
+          "Формирование ответа."
+        ],
+        "why_minimal_complete": "Удаление инициализации, цикла или присваивания ломает построение карты; без возврата нельзя использовать результат как самостоятельный блок."
+      },
+      "tests": [
+        {
+          "case": "nums=[2,7,11,15]",
+          "expected": "{2:0,7:1,11:2,15:3}"
+        },
+        {
+          "case": "nums=[3,3]",
+          "expected": "{3:1} — сохраняется последний индекс"
+        },
+        {
+          "case": "nums=[]",
+          "expected": "{}"
+        }
+      ],
+      "typical_errors": [
+        "Сохранение первого индекса вместо последнего при дубликатах без явного решения о политике перезаписи.",
+        "Использование значения вместо индекса в качестве позиции.",
+        "Пропуск пустого списка и возврат None вместо пустого словаря."
+      ],
+      "composability": {
+        "interface": "build_index_map(nums) -> dict[value, last_index]",
+        "assumptions": [
+          "Значения nums хешируемы.",
+          "Потребитель карты сам проверяет ограничение различных индексов."
+        ]
+      },
+      "zettelkasten_links": [
+        {
+          "type": "prerequisite",
+          "target": "Поиск дополнения в хеш-таблице",
+          "reason": "Карта значение→индекс нужна для O(1)-проверки наличия complement."
+        },
+        {
+          "type": "alternative",
+          "target": "Полный перебор пар",
+          "reason": "Заменяет O(n^2)-поиск пары на предварительную индексацию."
+        }
+      ],
+      "score": 9,
+      "confidence": 0.9
+    },
+    {
+      "name": "Поиск пары через complement с исключением same index",
+      "one_sentence_mechanism": "Этот фрагмент перебирает индексы и проверяет наличие дополнения в словаре с исключением того же индекса, чтобы вернуть пару различных позиций.",
+      "invariant": "для каждого i: complement = target - nums[i]; если complement in num_map и num_map[complement] != i: вернуть [i, num_map[complement]]; иначе после цикла вернуть [].",
+      "canonical_code": "def find_complement_indices(nums, target, num_map):\n    for i in range(len(nums)):\n        complement = target - nums[i]\n        if complement in num_map and num_map[complement] != i:\n            return [i, num_map[complement]]\n    return []",
+      "slots": [
+        {
+          "name": "target",
+          "description": "Целевая сумма двух значений.",
+          "example": "9"
+        },
+        {
+          "name": "num_map",
+          "description": "Готовая карта значение→индекс, обычно построенная по тем же nums.",
+          "example": "{2:0,7:1,11:2,15:3}"
+        },
+        {
+          "name": "no_solution_result",
+          "description": "Значение, возвращаемое при отсутствии пары.",
+          "example": "[]"
+        }
+      ],
+      "contract": {
+        "inputs": "nums — список значений; target — целевая сумма; num_map — словарь значение→индекс для nums.",
+        "outputs": "Список из двух различных индексов [i, num_map[complement]] или [] при отсутствии решения.",
+        "preconditions": [
+          "num_map содержит индексы значений из nums.",
+          "Значения nums хешируемы.",
+          "target и значения nums поддерживают вычитание."
+        ],
+        "postconditions": [
+          "Если возвращён список из двух индексов, nums[i] + nums[num_map[complement]] == target.",
+          "Возвращённые индексы различны.",
+          "Если пара не найдена, возвращается []."
+        ],
+        "side_effects": [],
+        "imports": [],
+        "environment": "Python 3"
+      },
+      "usefulness": {
+        "type": "complexity",
+        "baseline": "Проверка всех пар индексов требует O(n^2) времени.",
+        "why": "Использование готовой хеш-таблицы позволяет найти пару за один проход O(n) в среднем и явно исключает использование одного и того же индекса дважды."
+      },
+      "boundary": {
+        "included": [
+          "Проход по всем индексам nums.",
+          "Вычисление complement.",
+          "Проверка complement in num_map.",
+          "Проверка num_map[complement] != i.",
+          "Возврат [i, num_map[complement]].",
+          "Возврат [] после неудачного цикла."
+        ],
+        "excluded": [
+          "Построение num_map.",
+          "Сортировка nums.",
+          "Изменение входного списка."
+        ],
+        "why_minimal_complete": "Удаление проверки вхождения, проверки различных индексов или возврата [] ломает контракт поиска пары; построение карты вынесено в отдельную идею."
+      },
+      "tests": [
+        {
+          "case": "nums=[2,7,11,15], target=9, num_map={2:0,7:1,11:2,15:3}",
+          "expected": "[0,1]"
+        },
+        {
+          "case": "nums=[3,3], target=6, num_map={3:1}",
+          "expected": "[0,1]"
+        },
+        {
+          "case": "nums=[3,2,4], target=6, num_map={3:0,2:1,4:2}",
+          "expected": "[1,2] — для i=0 complement=3 исключается из-за same index"
+        },
+        {
+          "case": "nums=[1,2], target=5, num_map={1:0,2:1}",
+          "expected": "[]"
+        }
+      ],
+      "typical_errors": [
+        "Не проверять num_map[complement] != i и вернуть один и тот же индекс дважды.",
+        "Возвращать значения вместо индексов.",
+        "Перепутать порядок элементов в возвращаемом списке индексов.",
+        "Не обработать отсутствие решения и вернуть None вместо [].",
+        "При дубликатах выбрать тот же индекс из-за неверной политики хранения индексов."
+      ],
+      "composability": {
+        "interface": "find_complement_indices(nums, target, num_map) -> list[int]",
+        "assumptions": [
+          "num_map построена по тем же nums.",
+          "Порядок возвращаемых индексов не важен для задачи, если условие не требует иного."
+        ]
+      },
+      "zettelkasten_links": [
+        {
+          "type": "prerequisite",
+          "target": "Построение хеш-таблицы значение→последний индекс",
+          "reason": "Без карты проверка complement требует линейного поиска."
+        },
+        {
+          "type": "composes_with",
+          "target": "Построение хеш-таблицы значение→последний индекс",
+          "reason": "Фрагмент использует готовую карту для выбора пары."
+        }
+      ],
+      "score": 9,
+      "confidence": 0.9
+    }
+  ],
+  "rejected_candidates": [
+    {
+      "fragment": "class Solution:\n    def twoSum(self, nums: List[int], target: int) -> List[int]:\n        numMap = {}\n        n = len(nums)\n\n        for i in range(n):\n            numMap[nums[i]] = i\n\n        for i in range(n):\n            complement = target - nums[i]\n            if complement in numMap and numMap[complement] != i:\n                return [i, numMap[complement]]\n\n        return []",
+      "reason": "Полное решение содержит два самостоятельных механизма: построение индекса и поиск complement; это не одна атомарная идея.",
+      "missing_criteria": [
+        "один механизм — одна микрозадача",
+        "минимальная полная граница",
+        "гранулярность"
+      ],
+      "score": 4
+    },
+    {
+      "fragment": "n = len(nums)",
+      "reason": "Отдельная строка не образует минимальный завершённый механизм и не является самостоятельно воспроизводимой идеей.",
+      "missing_criteria": [
+        "минимальная полная граница",
+        "проверяемая полезность",
+        "гранулярность"
+      ],
+      "score": 1
+    }
+  ],
+  "clarification_needed": null
+}

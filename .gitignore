@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.ruff_cache/
+.backup/
+.idea/
+.crush/
+.opencode/
+.import_linter_cache/
+data/
+docs/*.html

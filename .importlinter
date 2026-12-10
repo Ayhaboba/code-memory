@@ -1,0 +1,66 @@
+[importlinter]
+root_package = code_memory
+include_external_packages = True
+
+[importlinter:contract:layers]
+name = Слои: gui -> infrastructure -> application -> domain
+type = layers
+layers =
+    code_memory.gui
+    code_memory.infrastructure
+    code_memory.application
+    code_memory.domain
+
+[importlinter:contract:domain-pure]
+name = domain не знает про Qt, SQLite, Pygments и внешние слои
+type = forbidden
+source_modules =
+    code_memory.domain
+forbidden_modules =
+    PySide6
+    Pygments
+    sqlite3
+    code_memory.application
+    code_memory.infrastructure
+    code_memory.gui
+
+[importlinter:contract:application-pure]
+name = application зависит только от domain, dto, ports
+type = forbidden
+source_modules =
+    code_memory.application
+forbidden_modules =
+    PySide6
+    Pygments
+    sqlite3
+    code_memory.infrastructure
+    code_memory.gui
+
+[importlinter:contract:gui-no-storage]
+name = gui не ходит в хранилище напрямую
+type = forbidden
+source_modules =
+    code_memory.gui
+forbidden_modules =
+    sqlite3
+    code_memory.infrastructure
+
+[importlinter:contract:infrastructure-no-ui]
+name = infrastructure не зависит от gui
+type = forbidden
+source_modules =
+    code_memory.infrastructure
+forbidden_modules =
+    PySide6
+    code_memory.gui
+
+[importlinter:contract:single-composition-root]
+name = Только code_memory.main собирает слои
+type = forbidden
+source_modules =
+    code_memory.domain
+    code_memory.application
+    code_memory.infrastructure
+    code_memory.gui
+forbidden_modules =
+    code_memory.main
